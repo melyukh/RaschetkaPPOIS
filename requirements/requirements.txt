@@ -1,0 +1,3 @@
+#dev, не попадает в сборку
+psycopg[binary]
+dotenv

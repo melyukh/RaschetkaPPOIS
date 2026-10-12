@@ -1,0 +1,7 @@
+.env
+data/
+parsed_data/
+build/
+.vscode/
+**/CMakeCache.txt
+**/CMakeFiles/

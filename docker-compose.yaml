@@ -1,0 +1,61 @@
+services:
+  postgres:
+    image: postgres:15-alpine
+    ports:
+      - "${POSTGRES_OUTER_PORT}:${POSTGRES_CONTAINER_PORT}"
+    environment:
+      - POSTGRES_USER=${PG_DATA_USER}
+      - POSTGRES_PASSWORD=${PG_DATA_PASSWORD}
+      - POSTGRES_DB=${PG_DATA_DB}
+    volumes:
+      - postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "${PG_DATA_USER}", "-d", "${PG_DATA_DB}"]
+      interval: 10s
+      retries: 5
+      start_period: 5s
+    restart: always
+
+  postgres-init:
+    image: postgres:15-alpine
+    restart: "no"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+     - ./db:/scripts
+    entrypoint: >
+      sh -c "
+        for f in /scripts/*.sql; do
+          echo \"Executing $$f...\";
+          PGPASSWORD=${PG_DATA_PASSWORD} psql -h postgres -U ${PG_DATA_USER} -d ${PG_DATA_DB} -f \"$$f\" || exit 1;
+        done
+      " 
+
+  backend:
+    build: 
+      context: .
+      dockerfile: ./core/Dockerfile
+    environment:
+      BACKEND_CONTAINER_PORT: ${CORE_CONTAINER_PORT}
+      DB_HOST: postgres
+      DB_PORT: ${POSTGRES_OUTER_PORT}
+      DB_NAME: ${PG_DATA_DB}
+      DB_USER: ${PG_DATA_USER}
+      DB_PASSWORD: ${PG_DATA_PASSWORD}
+      QUIZ_DB: "host=postgres port=${POSTGRES_CONTAINER_PORT} dbname=${PG_DATA_DB} user=${PG_DATA_USER} password=${PG_DATA_PASSWORD}"
+    ports:
+      - "${CORE_OUTER_PORT}:${CORE_CONTAINER_PORT}"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:${CORE_CONTAINER_PORT}/api/v1/questions?theme=1&ticket=1 || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+    restart: always
+    depends_on: 
+      postgres-init:
+        condition: service_completed_successfully
+
+volumes:
+  postgres:
