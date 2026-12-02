@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ПДД Тренажёр</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand"><span class="dot"></span>ПДД<em>Тренажёр</em></div>
+    <div id="mode" class="mode"></div>
+  </header>
+
+  <main>
+    <section id="screen-start" class="card screen active">
+      <p class="eyebrow">Подготовка к экзамену</p>
+      <h1>Правила дорожного<br>движения</h1>
+      <p class="lead">Выберите тему и билет, затем отвечайте на вопросы. Правильный ответ и пояснение появятся сразу.</p>
+      <div class="tabs">
+        <button id="tab-theme" class="tab on">По темам</button>
+        <button id="tab-exam" class="tab">Контрольный зачёт</button>
+      </div>
+      <div id="pick">
+        <div class="field">
+          <label>Тема</label>
+          <div id="themes" class="chips"></div>
+          <p id="theme-name" class="hint"></p>
+        </div>
+        <div class="field">
+          <label>Билет</label>
+          <div id="tickets" class="chips"></div>
+        </div>
+      </div>
+      <p id="exam-info" class="exam-info" hidden></p>
+      <button id="btn-start" class="btn primary">Начать тест</button>
+      <p id="error" class="error"></p>
+    </section>
+
+    <section id="screen-quiz" class="card screen">
+      <div class="progress"><div id="bar"></div></div>
+      <div class="meta">
+        <span id="counter"></span>
+        <span id="tag"></span>
+      </div>
+      <h2 id="question"></h2>
+      <img id="photo" class="photo" alt="" hidden>
+      <div id="answers" class="answers"></div>
+      <div id="explain" class="explain" hidden></div>
+      <div class="nav">
+        <button id="btn-prev" class="btn ghost">← Назад</button>
+        <button id="btn-next" class="btn primary" disabled>Далее →</button>
+      </div>
+    </section>
+
+    <section id="screen-result" class="card screen center">
+      <p class="eyebrow">Результат</p>
+      <h2 id="result-title" class="result-title"></h2>
+      <div id="score" class="score"></div>
+      <p id="verdict" class="lead"></p>
+      <div class="nav center-nav">
+        <button id="btn-retry" class="btn ghost">Пройти заново</button>
+        <button id="btn-home" class="btn primary">В начало</button>
+      </div>
+    </section>
+  </main>
+
+  <script src="mock.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
