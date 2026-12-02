@@ -307,4 +307,4 @@ class App {
   }
 }
 
-new App(new ApiClient("http://localhost:8080"));
+new App(new ApiClient(window.API_BASE ?? "http://localhost:8080"));
