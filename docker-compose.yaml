@@ -17,20 +17,49 @@ services:
     restart: always
 
   postgres-init:
+    env_file:
+    - .env
+
+    environment:
+      PG_DATA_USER: ${PG_DATA_USER}
+      PG_DATA_PASSWORD: ${PG_DATA_PASSWORD}
+      PG_DATA_DB: ${PG_DATA_DB}
     image: postgres:15-alpine
     restart: "no"
     depends_on:
       postgres:
         condition: service_healthy
     volumes:
-     - ./db:/scripts
-    entrypoint: >
-      sh -c "
-        for f in /scripts/*.sql; do
-          echo \"Executing $$f...\";
-          PGPASSWORD=${PG_DATA_PASSWORD} psql -h postgres -U ${PG_DATA_USER} -d ${PG_DATA_DB} -f \"$$f\" || exit 1;
-        done
-      " 
+      - ./db:/db
+    
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+          for f in db/schema/*.sql; do
+            [ -e "$$f" ] || continue
+            echo "Executing $$f..."
+            PGPASSWORD="$$PG_DATA_PASSWORD" psql \
+              -h postgres \
+              -U "$$PG_DATA_USER" \
+              -d "$$PG_DATA_DB" \
+              -v ON_ERROR_STOP=1 \
+              -f "$$f" || exit 1
+          done
+
+          for f in db/init_insertion/*.sql; do
+            [ -e "$$f" ] || continue
+            echo "Executing $$f..."
+            PGPASSWORD="$$PG_DATA_PASSWORD" psql \
+              -h postgres \
+              -U "$$PG_DATA_USER" \
+              -d "$$PG_DATA_DB" \
+              -v ON_ERROR_STOP=1 \
+              -f "$$f" || exit 1
+          done
+
+          echo  "Database initialization completed!"
+
 
   backend:
     build: 
@@ -47,7 +76,7 @@ services:
     ports:
       - "${CORE_OUTER_PORT}:${CORE_CONTAINER_PORT}"
     healthcheck:
-      test: ["CMD-SHELL", "curl -f http://localhost:${CORE_CONTAINER_PORT}/api/v1/questions?theme=1&ticket=1 || exit 1"]
+      test: ["CMD-SHELL", "curl -f \"http://localhost:${CORE_CONTAINER_PORT}/api/questions?theme=1&ticket=1\" || exit 1"]
       interval: 10s
       timeout: 3s
       retries: 3
@@ -57,5 +86,53 @@ services:
       postgres-init:
         condition: service_completed_successfully
 
+  seaweedfs:
+    image: chrislusf/seaweedfs:latest
+    command: server -dir=/data -s3 -s3.port=8333 -ip.bind=0.0.0.0
+    ports:
+      - "${S3_OUTER_PORT:-8333}:8333"
+    volumes:
+      - seaweedfs:/data
+    restart: always
+
+  s3-init:
+    image: amazon/aws-cli:latest
+    restart: "no"
+    depends_on:
+      - seaweedfs
+    environment:
+      AWS_ACCESS_KEY_ID: any
+      AWS_SECRET_ACCESS_KEY: any
+      AWS_DEFAULT_REGION: us-east-1
+      S3_BUCKET: ${S3_BUCKET:-pdd}
+    volumes:
+      - ./frontend/signs:/signs:ro
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+          until aws --endpoint-url http://seaweedfs:8333 s3 ls >/dev/null 2>&1; do
+            echo "Waiting for SeaweedFS S3..."
+            sleep 2
+          done
+          aws --endpoint-url http://seaweedfs:8333 s3 mb "s3://$$S3_BUCKET" 2>/dev/null || true
+          aws --endpoint-url http://seaweedfs:8333 s3 sync /signs "s3://$$S3_BUCKET/signs" --exclude ".DS_Store"
+          echo "Images uploaded!"
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    environment:
+      BACKEND_HOST: backend
+      BACKEND_PORT: ${CORE_CONTAINER_PORT}
+    ports:
+      - "${FRONTEND_OUTER_PORT:-3000}:80"
+    restart: always
+    depends_on:
+      backend:
+        condition: service_started
+
 volumes:
   postgres:
+  seaweedfs:

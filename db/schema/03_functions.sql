@@ -1,7 +1,7 @@
 -- Базовый URL хранилища SeaweedFS (S3). Имя бакета задаётся только здесь.
 CREATE OR REPLACE FUNCTION photo_base_url()
 RETURNS TEXT AS $$
-    SELECT 'https://s3.example.com/bucket/'::TEXT
+    SELECT 'http://localhost:8333/pdd/'::TEXT
 $$ LANGUAGE sql IMMUTABLE;
 
 -- Помощник для добавления вопроса вместе с ответами.
