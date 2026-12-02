@@ -68,7 +68,7 @@ services:
     environment:
       BACKEND_CONTAINER_PORT: ${CORE_CONTAINER_PORT}
       DB_HOST: postgres
-      DB_PORT: ${POSTGRES_OUTER_PORT}
+      DB_PORT: ${POSTGRES_CONTAINER_PORT}
       DB_NAME: ${PG_DATA_DB}
       DB_USER: ${PG_DATA_USER}
       DB_PASSWORD: ${PG_DATA_PASSWORD}
