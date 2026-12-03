@@ -4,4 +4,6 @@ parsed_data/
 build/
 .vscode/
 **/CMakeCache.txt
-**/CMakeFiles/
+**/CMakeFiles/.DS_Store
+.DS_Store
+.DS_Store
