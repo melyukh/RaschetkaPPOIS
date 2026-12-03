@@ -1,0 +1,14 @@
+{
+  "identities": [
+    {
+      "name": "airflow",
+      "credentials": [
+        {
+          "accessKey": "your cred key",
+          "secretKey": "your cred key"
+        }
+      ],
+      "actions": ["Admin", "Read", "Write", "List", "Tagging"]
+    }
+  ]
+}
