@@ -12,17 +12,24 @@ const TICKETS = Array.from({ length: 10 }, (_, i) => i + 1);
 
 const $ = (id) => document.getElementById(id);
 
+// photo_key -> полный URL картинки в SeaweedFS.
+// Уже абсолютные ссылки (демо-данные и т.п.) возвращаются как есть.
+// По умолчанию — относительный путь /media (его проксирует nginx на SeaweedFS).
+const MEDIA_BASE = (window.MEDIA_BASE ?? "/media").replace(/\/+$/, "");
+const mediaUrl = (key) => {
+  if (/^(https?:)?\/\//.test(key) || key.startsWith("data:")) return key;
+  const path = key.replace(/^\/+/, "").split("/").map(encodeURIComponent).join("/");
+  return `${MEDIA_BASE}/${path}`;
+};
+
 class ApiClient {
   #baseUrl;
   #timeoutMs;
-  #offline = false;
 
   constructor(baseUrl, timeoutMs = 2500) {
     this.#baseUrl = baseUrl;
     this.#timeoutMs = timeoutMs;
   }
-
-  get offline() { return this.#offline; }
 
   async #request(theme, ticket) {
     const ctrl = new AbortController();
@@ -34,22 +41,15 @@ class ApiClient {
     } finally { clearTimeout(timer); }
   }
 
-  async getTicket(theme, ticket) {
-    try {
-      const data = await this.#request(theme, ticket);
-      this.#offline = false;
-      return data;
-    } catch {
-      this.#offline = true;
-      return MOCK.filter((q) => q.theme === theme && q.ticket === ticket);
-    }
+  getTicket(theme, ticket) {
+    return this.#request(theme, ticket);
   }
 
   async getAll() {
     const jobs = THEMES.flatMap((th) => TICKETS.map((tk) => this.#request(th, tk).catch(() => null)));
     const res = await Promise.all(jobs);
-    this.#offline = res.every((r) => r === null);
-    return this.#offline ? MOCK : res.flat().filter(Boolean);
+    if (res.every((r) => r === null)) throw new Error("API недоступен");
+    return res.flat().filter(Boolean);
   }
 }
 
@@ -200,8 +200,8 @@ class QuizScreen extends Screen {
     $("question").textContent = q.question;
 
     const img = $("photo");
-    img.hidden = !q.photo_url;
-    if (q.photo_url) img.src = q.photo_url;
+    img.hidden = !q.photo_key;
+    if (q.photo_key) img.src = mediaUrl(q.photo_key);
 
     const box = $("answers");
     box.innerHTML = "";
@@ -268,11 +268,10 @@ class App {
     this.result = new ResultScreen(() => this.#retry(), () => this.start.show());
   }
 
-  #setMode() {
-    const mock = this.#api.offline;
+  #setMode(online) {
     const m = $("mode");
-    m.textContent = mock ? "демо-данные" : "подключено к API";
-    m.classList.toggle("mock", mock);
+    m.textContent = online ? "подключено к API" : "нет связи с API";
+    m.classList.toggle("off", !online);
   }
 
   async #load(kind, theme, ticket) {
@@ -286,13 +285,14 @@ class App {
     this.start.setBusy(true);
     try {
       const quiz = await this.#load(kind, theme, ticket);
-      this.#setMode();
+      this.#setMode(true);
       if (!quiz.total) { this.start.setError("Для этого выбора вопросов пока нет."); return; }
       this.#quiz = quiz;
       this.quiz.load(quiz);
       this.quiz.show();
     } catch {
-      this.start.setError("Не удалось загрузить вопросы.");
+      this.#setMode(false);
+      this.start.setError("Не удалось загрузить вопросы: сервер не отвечает.");
     } finally { this.start.setBusy(false); }
   }
 
@@ -307,4 +307,4 @@ class App {
   }
 }
 
-new App(new ApiClient(window.API_BASE ?? "http://localhost:8080"));
+new App(new ApiClient(window.API_BASE || ""));
