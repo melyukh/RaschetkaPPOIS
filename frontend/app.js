@@ -72,7 +72,16 @@ class Quiz {
   get currentAnswer() { return this.#answered[this.#index]; }
   get isFirst() { return this.#index === 0; }
   get isLast() { return this.#index === this.total - 1; }
-  get progress() { return (this.#index + (this.currentAnswer !== null ? 1 : 0)) / this.total; }
+  get answeredCount() { return this.#answered.filter((a) => a !== null).length; }
+  get wrongCount() { return this.answeredCount - this.#score; }
+  get leftCount() { return this.total - this.answeredCount; }
+
+  // "ok" — ответил верно, "bad" — ошибся, "todo" — ещё не отвечал
+  statusAt(i) {
+    const a = this.#answered[i];
+    if (a === null) return "todo";
+    return this.#questions[i].answers[a].is_correct ? "ok" : "bad";
+  }
 
   answer(idx) {
     if (this.currentAnswer !== null) return false;
@@ -83,6 +92,7 @@ class Quiz {
 
   next() { if (!this.isLast) this.#index++; }
   prev() { if (!this.isFirst) this.#index--; }
+  goTo(i) { if (i >= 0 && i < this.total) this.#index = i; }
 
   get tag() { throw new Error("tag не реализован"); }
   get title() { return ""; }
@@ -189,14 +199,39 @@ class QuizScreen extends Screen {
     $("btn-next").onclick = () => this.#quiz.isLast ? this.onFinish() : (this.#quiz.next(), this.render());
   }
 
-  load(quiz) { this.#quiz = quiz; this.render(); }
+  load(quiz) { this.#quiz = quiz; this.#buildStrip(); this.render(); }
+
+  // Полоса статуса: по сегменту на вопрос, клик — переход к вопросу
+  #buildStrip() {
+    const strip = $("strip");
+    strip.innerHTML = "";
+    for (let i = 0; i < this.#quiz.total; i++) {
+      const seg = document.createElement("button");
+      seg.className = "seg";
+      seg.title = `Вопрос ${i + 1}`;
+      seg.setAttribute("aria-label", `Перейти к вопросу ${i + 1}`);
+      seg.onclick = () => { this.#quiz.goTo(i); this.render(); };
+      strip.appendChild(seg);
+    }
+  }
+
+  #paintStrip() {
+    const quiz = this.#quiz;
+    [...$("strip").children].forEach((seg, i) => {
+      seg.dataset.state = quiz.statusAt(i);
+      seg.classList.toggle("cur", i === quiz.index);
+    });
+    $("stat-ok").textContent = quiz.score;
+    $("stat-bad").textContent = quiz.wrongCount;
+    $("stat-left").textContent = quiz.leftCount;
+  }
 
   render() {
     const quiz = this.#quiz;
     const q = quiz.current;
     $("counter").textContent = `Вопрос ${quiz.index + 1} из ${quiz.total}`;
     $("tag").textContent = quiz.tag;
-    $("bar").style.width = quiz.progress * 100 + "%";
+    this.#paintStrip();
     $("question").textContent = q.question;
 
     const img = $("photo");
@@ -225,7 +260,7 @@ class QuizScreen extends Screen {
     if (!this.#quiz.answer(idx)) return;
     this.#reveal(idx);
     $("btn-next").disabled = false;
-    $("bar").style.width = this.#quiz.progress * 100 + "%";
+    this.#paintStrip();
   }
 
   #reveal(idx) {

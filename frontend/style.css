@@ -71,8 +71,27 @@ h2 { font-size: 26px; line-height: 1.35; margin: 18px 0 24px; }
 .btn:disabled { opacity: .35; cursor: not-allowed; }
 .error { color: var(--burgundy); margin-top: 14px; min-height: 18px; font-size: 14px; }
 
-.progress { height: 4px; background: var(--line); border-radius: 4px; overflow: hidden; }
-#bar { height: 100%; width: 0; background: linear-gradient(90deg, var(--burgundy), var(--brown)); transition: width .4s ease; }
+/* Полоса статуса вопросов */
+.strip { display: flex; gap: 4px; }
+.seg {
+  flex: 1; min-width: 0; height: 12px; padding: 0; border: 0; border-radius: 4px;
+  background: var(--line); cursor: pointer;
+  transition: background-color .35s ease, transform .2s ease;
+}
+.seg[data-state="ok"]  { background: var(--ok); }
+.seg[data-state="bad"] { background: var(--burgundy); }
+.seg:hover { transform: scaleY(1.45); }
+.seg.cur { transform: scaleY(1.7); }
+.seg.cur[data-state="todo"] { background: var(--navy); }
+.seg:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
+
+.stats { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 14px; font-size: 13px; color: var(--brown); }
+.st { display: inline-flex; align-items: center; gap: 6px; }
+.st b { font-weight: 600; color: var(--black); }
+.st i { width: 9px; height: 9px; border-radius: 3px; background: var(--line); }
+.st.ok i { background: var(--ok); }
+.st.bad i { background: var(--burgundy); }
+.st.todo i { background: var(--line); }
 .meta { display: flex; justify-content: space-between; margin-top: 16px; font-size: 13px; color: var(--brown); }
 .photo { display: block; margin: 0 auto 22px; width: auto; max-width: 100%; height: 160px; object-fit: contain; border-radius: 14px; padding: 8px; background: #fff; border: 1px solid var(--line); }
 .photo[hidden] { display: none; }
