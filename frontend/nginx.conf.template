@@ -1,12 +1,24 @@
 server {
     listen 80;
+    server_name _;
     root /usr/share/nginx/html;
     index index.html;
 
+    # API: браузер обращается к тому же origin, Nginx ходит к backend по Docker DNS.
     location /api/ {
         proxy_pass http://${BACKEND_HOST}:${BACKEND_PORT};
-        proxy_set_header Host $host;
+        proxy_set_header Host $http_host;
         proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    # Media: /media/signs/file.png -> S3 bucket/signs/file.png.
+    # S3_PROXY_ENDPOINT должен быть внутренним адресом SeaweedFS в Docker-сети.
+    location /media/ {
+        proxy_pass ${S3_PROXY_ENDPOINT}/${S3_BUCKET}/;
+        proxy_set_header Host $proxy_host;
+        proxy_buffering on;
     }
 
     location / {
