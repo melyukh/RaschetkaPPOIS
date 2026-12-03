@@ -6,7 +6,7 @@
 // IS NOT DISTINCT FROM корректно сравнивает NULL-значения (source допускает NULL).
 const std::string kSelectPart =
     "SELECT q.question_text, q.question_theme, q.question_ticket, q.question_number, "
-    "       q.question_source, q.question_photo_url, q.explanation,"
+    "       q.question_source, q.photo_key, q.explanation,"
     "       a.answer, a.is_correct "
     "FROM questions q "
     "JOIN question_answers a "
@@ -61,7 +61,7 @@ std::vector<QuestionResult> QuestionReader::ToResults(const pqxx::result& res) {
             row["question_ticket"].as<int>(),
             row["question_number"].as<int>(),
             row["question_source"].as<std::optional<std::string>>(),
-            row["question_photo_url"].as<std::optional<std::string>>(),
+            row["photo_key"].as<std::optional<std::string>>(),
             row["explanation"].as<std::optional<std::string>>()
         };
 

@@ -18,7 +18,7 @@ json QuestionResultToJson(const QuestionResult qr)
     result["ticket"] = qr.question.ticket;
     result["number"] = qr.question.number;
     result["source"] = qr.question.source ? json(*qr.question.source) : json(nullptr);
-    result["photo_url"] = qr.question.photo_url ? json(*qr.question.photo_url) : json(nullptr);
+    result["photo_key"] = qr.question.photo_key ? json(*qr.question.photo_key) : json(nullptr);
     result["explanation"] = qr.question.explanation ? json(*qr.question.explanation) : json(nullptr);
     result["answers"] = json::array();
 
