@@ -14,7 +14,7 @@ struct Question {
     int ticket = 0;
     int number = 0;
     std::optional<std::string> source;
-    std::optional<std::string> photo_url;
+    std::optional<std::string> photo_key;
     std::optional<std::string> explanation;
 };
 
